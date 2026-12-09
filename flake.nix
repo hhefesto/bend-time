@@ -16,6 +16,8 @@
       # the libraries this one imports (../bend-NAME/), put beside it
       deps = [  ];
       modules = [ "Time" ];
+      # what the hub's package holds beside hub/Package.bend and the LICENSE
+      hubFiles = modules;
       # modules over foreign (C) effects: the check names those defs, and
       # nothing else may fail
       foreign = [ ];
@@ -33,13 +35,38 @@
         '';
     in {
       # the source, to put beside a Bend program as bend-time/
-      packages.${system}.default = pkgs.runCommand "bend-time" { } ''
+      packages.${system} = {
+      default = pkgs.runCommand "bend-time" { } ''
         cp -r ${self} $out
         chmod u+w $out
         rm -f $out/flake.nix $out/flake.lock
       '';
+      # the package for the Bend hub, as `bend Package.bend --publish
+      # hhefesto-time@VERSION` takes it: hub/Package.bend (it imports the
+      # module) beside the module and the LICENSE
+      hub = pkgs.runCommand "bend-time-hub" { } ''
+        mkdir $out
+        cp ${self}/hub/Package.bend ${self}/LICENSE $out/
+        cp ${lib.concatMapStringsSep " " (f: "${self}/${f}.bend") hubFiles} $out/
+      '';
+      };
 
       checks.${system} = {
+        # the hub's package checks as it will be published, alone (an empty
+        # BEND_LIB): its entry and all it imports, under --verdict; and it
+        # holds those files and no others
+        hub = pkgs.runCommand "bend-time-hub-check" { nativeBuildInputs = [ bend ]; } ''
+          export HOME=$TMPDIR BEND_NO_TELEMETRY=1 BEND_LIB=$TMPDIR/lib
+          mkdir $BEND_LIB
+          cp -r ${self.packages.${system}.hub} w
+          chmod -R u+w w
+          cd w
+          bend Package.bend --verdict 2>&1 | tee ../log
+          grep -qx 'ALL PROOFS CHECK' ../log
+          find . -type f | sort | tee ../files
+          test "$(wc -l < ../files)" = ${toString (2 + builtins.length hubFiles)}
+          cp ../log $out
+        '';
         # dates before 1970 and after: every day from 0000-03-01 to 2400-12-31,
         # there and back; the chat's times (probe/, compiled: clang)
         dates = inSource "dates" [ pkgs.clang ] ''
