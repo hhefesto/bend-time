@@ -35,3 +35,18 @@ source (or its `packages.default`) there.
 `bend FILE.bend --check-only` on each module.
 
 **License**: MIT (`LICENSE`).
+
+## From the Bend hub
+
+Published as `hhefesto-time@1.1.0.0` (`0xdf99b6556f6a200b682107b9456be3b6`, public and permanent, MIT), the package
+`nix build .#hub` makes (`checks.hub` checks it alone, under --verdict):
+
+```python
+import hhefesto-time@1.1.0.0/Time.bend as M
+```
+
+Every module is in it at the path it has here (`hub/Package.bend`, its
+entry, imports them all). Version 1.0.0.0 (2026-11-22) has no dates before 1970. Fetched from the hub into an empty
+`BEND_LIB`, it checks and runs under Bend 2.0.39 and 2.0.40 (2026-12-09).
+To publish a new version, in a writable copy of `nix build .#hub`:
+`bend Package.bend --publish hhefesto-time@VERSION` (after `bend login`).
