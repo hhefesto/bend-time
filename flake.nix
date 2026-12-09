@@ -1,5 +1,5 @@
 {
-  description = "bend-time: Days and ISO 8601 times since 1970 in Bend (time)";
+  description = "bend-time: Gregorian dates (any year from 0) and ISO 8601 times in Bend (time)";
 
   inputs = {
     # the pinned Bend (2.0.39, with BendTT for --verdict), as mugen-app's
@@ -40,6 +40,18 @@
       '';
 
       checks.${system} = {
+        # dates before 1970 and after: every day from 0000-03-01 to 2400-12-31,
+        # there and back; the chat's times (probe/, compiled: clang)
+        dates = inSource "dates" [ pkgs.clang ] ''
+          bend probe/Dates.bend -o dates
+          ./dates | tee out
+          grep -qx 'dates ok' out
+        '';
+        times = inSource "times" [ pkgs.clang ] ''
+          bend probe/Time.bend -o times
+          ./times | tee out
+          grep -qx 'time ok' out
+        '';
         modules = inSource "modules" [ ] (lib.concatMapStrings (m: ''
           echo "== ${m}"
           bend ${m}.bend --check-only 2>&1 | tee m.log
