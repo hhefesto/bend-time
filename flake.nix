@@ -79,6 +79,12 @@
           ./times | tee out
           grep -qx 'time ok' out
         '';
+        # aeson 2.2's UTCTime (text-iso8601): 79 times, as the Haskell backend
+        # read them or the words it refused them with (probe/Zoned.bend)
+        zoned = inSource "zoned" [ ] ''
+          bend probe/Zoned.bend | tee out
+          grep -qx 'zoned ok' out
+        '';
         modules = inSource "modules" [ ] (lib.concatMapStrings (m: ''
           echo "== ${m}"
           bend ${m}.bend --check-only 2>&1 | tee m.log

@@ -12,6 +12,16 @@ no leap seconds), or seconds and nanoseconds (Bend's Nat holds 2^48):
 `tm.ymd`/`tm.days` (days since 1970, from 1970 on), `tm.iso.read`
 (iso8601ParseM), `tm.iso`/`tm.iso.ns` (iso8601Show).
 
+Zoned times as a Haskell backend takes them in JSON (aeson 2.2's
+`FromJSON UTCTime`, text-iso8601's `parseUTCTime`): `tm.zt.read` reads
+`[+-]YYYY-MM-DD`, `T` or a space, `HH:MM[:SS[.f]]` (1 to 12 decimals, a
+leap second allowed) and `Z` or an offset (`+HH`, `+HHMM`, `+HH:MM`), or
+fails with text-iso8601's own words, word for word; `tm.zt.show` writes
+it back in one form, its offset kept, which PostgreSQL's `timestamptz`
+reads as the instant the Haskell side stores.
+`probe/Zoned.bend`: 79 times, each as the Haskell backend read it or the
+words it refused it with: "zoned ok".
+
 `probe/Dates.bend`: every day from 0000-03-01 to 2400-12-31 (877,000 of
 them) is a day the calendar has, its number is the day's, the next number
 is the next day (worked out by hand), its text reads back as it, and dates
